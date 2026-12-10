@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>島嶼三｜放大 15,000 倍的臺灣二葉松花粉 WebAR</title>
+  <!-- 載入 Google model-viewer 穩定版 -->
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+      background: #F7F3EB;
+      color: #2C2621;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    /* LINE / FB 內建瀏覽器防呆提醒條 */
+    #inapp-warning {
+      display: none;
+      background: #C84B31;
+      color: #FFF;
+      font-size: 13px;
+      padding: 10px 14px;
+      text-align: center;
+      line-height: 1.4;
+      z-index: 20;
+    }
+    header {
+      padding: 14px 18px 8px;
+      text-align: center;
+    }
+    header h1 { font-size: 18px; font-weight: 700; color: #3E2F23; }
+    header p { font-size: 13px; color: #6E5D4F; margin-top: 4px; }
+
+    model-viewer {
+      flex: 1;
+      width: 100%;
+      background-color: transparent;
+      --poster-color: transparent;
+    }
+
+    /* 自訂啟動 AR 按鈕 */
+    #ar-button {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #3E6B48;
+      color: #FFF;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .info-card {
+      background: #FFFFFF;
+      border-top: 1px solid #E6DEC8;
+      padding: 12px 18px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .info-card strong { color: #3E6B48; }
+    .credit {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #8A7B6D;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="inapp-warning">
+    ⚠️ 偵測到您正使用 LINE 或社群內建瀏覽器，可能無法開啟 AR 相機。<br>
+    請點選畫面角落「⋯」並選擇<strong>「以預設瀏覽器開啟（Safari / Chrome）」</strong>！
+  </div>
+
+  <header>
+    <h1>微觀視界｜臺灣二葉松花粉</h1>
+    <p>單指旋轉細看紋理・點擊下方按鈕召喚 1 公尺巨無霸花粉合照</p>
+  </header>
+
+  <model-viewer
+    id="pollen-viewer"
+    src="./pine_pollen.glb"
+    poster="./poster.webp"
+    alt="臺灣二葉松真實顯微 3D 花粉模型"
+    ar
+    ar-modes="webxr scene-viewer quick-look"
+    ar-placement="floor"
+    ar-scale="auto"
+    camera-controls
+    auto-rotate
+    shadow-intensity="1"
+    exposure="1.05">
+    <button slot="ar-button" id="ar-button">
+      📷 召喚 1 公尺巨大花粉進現場（AR）
+    </button>
+  </model-viewer>
+
+  <section class="info-card">
+    <div>
+      <strong>你知道嗎？</strong>真實的臺灣二葉松花粉直徑不到 0.06 毫米，兩側像米老鼠耳朵的圓球是它的<strong>「氣囊」</strong>，能讓花粉乘著大肚山的風飛向遠方授粉。
+    </div>
+    <!-- CC BY 3.0 TW 合法授權標註（請依實際下載頁面的攝影者姓名確認） -->
+    <div class="credit">
+      3D 模型改作自真實掃描式電子顯微鏡影像｜原圖來源：國立臺灣博物館自然影像典藏網（攝影：蔡孟穎，CC BY 3.0 TW）
+    </div>
+  </section>
+
+  <script>
+    // 1. 偵測 LINE / FB / IG 內建瀏覽器，彈出切換瀏覽器提示
+    const ua = navigator.userAgent || "";
+    if (/Line\/|FBAN|FBAV|Instagram/i.test(ua)) {
+      document.getElementById("inapp-warning").style.display = "block";
+    }
+
+    // 2. 自動計算模型原始大小，強制等比縮放到精準 1 公尺巨物
+    const modelViewer = document.getElementById("pollen-viewer");
+    let hasAutoScaled = false;
+
+    modelViewer.addEventListener("load", () => {
+      if (hasAutoScaled) return;
+      const size = modelViewer.getDimensions(); // 取得模型原始長寬高（單位：公尺）
+      const TARGET_HEIGHT_METERS = 1.0; // ★ 目標高度：1.0 公尺（若想更高可直接改 1.2 或 1.5）
+
+      // 以「高度 (size.y)」校準為 1 公尺，左右兩側氣囊寬度會自然達約 1.3 公尺，現場合照氣勢最強
+      if (size.y > 0) {
+        const factor = TARGET_HEIGHT_METERS / size.y;
+        modelViewer.scale = `${factor} ${factor} ${factor}`;
+        modelViewer.updateFraming(); // 重新置中預覽鏡頭，不讓畫面爆框
+        hasAutoScaled = true;
+      }
+    });
+  </script>
+</body>
+</html>
